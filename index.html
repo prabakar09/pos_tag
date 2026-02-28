@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>POS Master - Grandmaster AI Mode</title>
+    <script src="https://unpkg.com/compromise"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #0e9a54; --success: #16a34a; --sidebar: #0f172a; --danger: #dc2626; }
+        body { font-family: 'Inter', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; background: url('https://images.unsplash.com/photo-1507842217343-583bb7270b66') center/cover no-repeat; }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(15, 16, 16, 0.92); z-index: -1; }
+        .sidebar { width: 380px; background: rgba(15, 23, 42, 0.98); color: #969696f1; padding: 25px; overflow-y: auto; display: none; box-shadow: 5px 0 25px rgba(0,0,0,0.5); }
+        .history-table { width: 100%; font-size: 0.75rem; border-collapse: collapse; margin-top: 10px; color: #f0f0f0; }
+        .history-table th, .history-table td { padding: 8px; border: 1px solid #334155; text-align: left; word-break: break-all; }
+        .main-content { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .card { background: rgba(255, 255, 255, 0.98); padding: 30px; border-radius: 22px; width: 100%; max-width: 1050px; max-height: 90vh; overflow-y: auto; box-shadow: 0 15px 45px rgba(0,0,0,0.6); border: 2px solid #334155; }
+        input, textarea, select { width: 100%; padding: 14px; margin-bottom: 15px; border-radius: 12px; border: 2px solid #ddd; font-size: 1rem; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; padding: 16px; border-radius: 14px; font-weight: 600; cursor: pointer; width: 100%; transition: 0.3s; text-transform: uppercase; }
+        .quiz-table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; color: #333; border-radius: 10px; overflow: hidden; }
+        .quiz-table th { background: var(--sidebar); color: white; padding: 15px; font-size: 0.85rem; }
+        .quiz-table td { padding: 12px; border: 1px solid #eee; text-align: center; font-weight: 500; }
+        .hidden { display: none; }
+        #scoreBox { font-size: 2.5rem; text-align: center; font-weight: 800; color: var(--sidebar); margin: 15px 0; }
+        .summary-box { margin-top: 20px; padding: 20px; background: #f0fdf4; border-radius: 12px; border: 2px dashed #16a34a; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="adminSidebar">
+    <h3>🔍 𝘾𝙧𝙚𝙖𝙩𝙤𝙧 𝘿𝙖𝙨𝙝𝙗𝙤𝙖𝙧𝙙</h3>
+    <button onclick="exportToCSV()" style="background: #10b981; margin-bottom:10px;">📊 𝐄𝐱𝐩𝐨𝐫𝐭 𝐆𝐨𝐨𝐠𝐥𝐞 𝐒𝐡𝐞𝐞𝐭</button>
+    <button onclick="clearCloudHistory()" style="background: #ef4444; margin-bottom:15px;">🗑 𝐑𝐞𝐬𝐞𝐭 𝐋𝐨𝐠𝐬</button>
+    <table class="history-table">
+        <thead><tr><th>𝙐𝙨𝙚𝙧</th><th>𝙎𝙚𝙣𝙩𝙚𝙣𝙘𝙚</th><th>𝙎𝙘𝙤𝙧𝙚</th></tr></thead>
+        <tbody id="creatorLogs"></tbody>
+    </table>
+</div>
+
+<div class="main-content">
+<div class="card">
+    <div id="step1">
+        <h2 style="text-align: center; color: var(--sidebar);">🛡️ ℙ𝕆𝕊 𝔾𝕣𝕒𝕞𝕞𝕒ρ 𝔼𝕩erecise (•_•)</h2>
+        <input type="text" id="username" placeholder="𝗘𝗻𝘁𝗲𝗿 𝗡𝗮𝗺𝗲 𝗪𝗶𝘁𝗵 𝗜𝗻𝗶𝘁𝗶𝗮𝗹">
+        <button onclick="goToSentence()">𝐒𝐭𝐚𝐫𝐭</button>
+    </div>
+
+    <div id="step2" class="hidden">
+        <h3> 𝙀𝙣𝙩𝙚𝙧 𝙔𝙤𝙪𝙧 𝙎𝙚𝙣𝙩𝙚𝙣𝙘𝙚</h3>
+        <textarea id="sentence" rows="5" placeholder="𝑻𝒚𝒑𝒆 𝒂 𝒑𝒆𝒓𝒇𝒆𝒄𝒕 𝒔𝒆𝒏𝒕𝒆𝒏𝒄𝒆 𝒉𝒆𝒓𝒆 ..."></textarea>
+        <button onclick="validateAndStart()">𝐂𝐨𝐧𝐭𝐢𝐧𝐮𝐞</button>
+        <div style="margin-top: 15px; background: #fee2e2; padding: 15px; border-radius: 12px; border-left: 5px solid var(--danger);">
+            <p style="font-size: 0.85rem; color: #991b1b; margin: 0;">
+                🚨 <b>SCANNER ACTIVE:</b> Checks Spelling, S-V Agreement, Articles, and Punctuation.
+            </p>
+        </div>
+    </div>
+
+    <div id="step3" class="hidden">
+        <h2>💡 𝐏𝐎𝐒 𝐈𝐝𝐞𝐧𝐭𝐢𝐟𝐢𝐜𝐚𝐭𝐢𝐨𝐧</h2>
+        <div style="overflow-x:auto;">
+            <table class="quiz-table">
+                <thead><tr><th>𝑾𝒐𝒓𝒅</th><th>𝙎𝙚𝙡𝙚𝙘𝙩 𝙋𝙊𝙎</th><th>𝑹𝒆𝒔𝒖𝒍𝒕</th><th>𝐂𝐨𝐫𝐫𝐞𝐜𝐭</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <button id="checkBtn" style="background: var(--success); margin-top:15px;" onclick="checkResults()">𝑺𝒖𝒃𝒎𝒊𝒕 𝑨𝒏𝒔𝒘𝒆𝒓𝒔</button>
+        <div id="scoreBox"></div>
+        <div id="summaryArea" class="hidden summary-box">
+            <h4 style="margin:0 0 5px 0;">📊 Sentence Analysis</h4>
+            <div id="typeDisplay" style="font-weight:bold; color:#1e40af; margin-bottom: 10px;"></div>
+            <p id="storageStatus" style="font-size:0.85rem; color:#666;"></p>
+        </div>
+        <button onclick="nextSentence()" style="background: #6366f1; margin-top: 20px;">𝐍𝐞𝐱𝐭 𝐒𝐞𝐧𝐭𝐞𝐧𝐜𝐞</button>
+    </div>
+</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = { databaseURL: "https://flutter-ai-playground-7a5c1-default-rtdb.firebaseio.com/" };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const SECRET_CODE = "pos grammar history";
+    let currentUserName = "";
+    let quizAnswers = [];
+
+    window.goToSentence = function() {
+        const user = document.getElementById('username').value.trim();
+        if(!user || (!user.includes('.') && user.toLowerCase() !== SECRET_CODE)) return alert("⚠️ Error: Enter Name with Initial (e.g., Arun.K)");
+        currentUserName = user;
+        if(user.toLowerCase() === SECRET_CODE) document.getElementById('adminSidebar').style.display = 'block';
+        document.getElementById('step1').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+    };
+
+    function getSentenceType(text) {
+        if (text.endsWith('?')) return "Type: Interrogative (Question) ❓";
+        if (text.endsWith('!')) return "Type: Exclamatory (Emotion) ❗";
+        return "Type: Assertive (Statement) 📝";
+    }
+
+    function runExtremeAI(text) {
+        let fullDoc = nlp(text);
+        let rawWords = text.replace(/[.?!,]/g, "").split(/\s+/);
+        for (let word of rawWords) {
+            if (word.length > 1) { 
+                let check = nlp(word.toLowerCase());
+                if (check.json()[0].terms[0].tags.length === 0) {
+                    return `Spelling Error: The word "${word}" is not recognized.`;
+                }
+            }
+        }
+
+        let sentences = fullDoc.sentences().json();
+        for (let s of sentences) {
+            let sText = s.text.trim();
+            let sDoc = nlp(sText);
+            let lastChar = sText.slice(-1);
+            if (!/^[A-Z]/.test(sText)) return `Error: Must start with a CAPITAL letter.`;
+            if (!/[.?!]$/.test(sText)) return `Error: Missing punctuation at the end.`;
+
+            const qStarters = ['who', 'what', 'where', 'when', 'why', 'how', 'is', 'are', 'can', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'am', 'has', 'have'];
+            let firstWord = sText.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "");
+            if (qStarters.includes(firstWord) && lastChar !== '?') return `Error: Question detected. Use "?"`;
+            if (!qStarters.includes(firstWord) && lastChar === '?' && !sDoc.has('#QuestionWord')) return `Error: Punctuation mismatch.`;
+
+            if (sDoc.has('(he|she|it|#Singular) #PresentTense') && !sDoc.has('(#Modal|is|was|has|does|did|#Gerund|#Adverb)')) {
+                let verb = sDoc.match('#PresentTense').first().text();
+                if (!verb.endsWith('s') && !verb.endsWith('es')) return `Agreement Error: Subject-Verb failed for "${verb}".`;
+            }
+            if (sDoc.has('a [aeiouy]*') && !sDoc.has('a (union|university|unique|useful|one|unit)')) return "Article Error: Use 'an' before vowels.";
+        }
+        return null;
+    }
+
+    window.validateAndStart = function() {
+        const text = document.getElementById('sentence').value.trim();
+        if(!text) return alert("System requires input.");
+        let err = runExtremeAI(text);
+        if (err) return alert(`🛡️ GUARD: ${err}`);
+        
+        document.getElementById('sentence').readOnly = true;
+        document.getElementById('step2').classList.add('hidden');
+        document.getElementById('step3').classList.remove('hidden');
+        document.getElementById('checkBtn').classList.remove('hidden');
+        
+        let terms = nlp(text).terms().json();
+        const body = document.getElementById('tableBody');
+        body.innerHTML = ''; quizAnswers = [];
+
+        terms.forEach((t, i) => {
+            let raw = t.text;
+            let clean = raw.replace(/[.?!,]/g, "");
+            let lower = clean.toLowerCase();
+            let analysis = nlp(clean);
+            let tag = 'Noun';
+
+            const lists = {
+                Adverb: ['why', 'where', 'when', 'how', 'very', 'too', 'quite', 'already', 'never', 'always', 'fast', 'there', 'here', 'slowly', 'often'],
+                Pronoun: ['what', 'who', 'whom', 'whose', 'which', 'that', 'this', 'those', 'these', 'i', 'me', 'my', 'mine', 'you', 'your', 'yours', 'he', 'him', 'his', 'she', 'her', 'it', 'we', 'us', 'our', 'they', 'them', 'myself', 'yourself', 'himself', 'herself'],
+                Determiner: ['the', 'a', 'an', 'some', 'any', 'each', 'every', 'either', 'neither', 'much', 'many', 'few', 'little'],
+                Preposition: ['in', 'on', 'at', 'by', 'with', 'for', 'from', 'to', 'into', 'during', 'before', 'after', 'between', 'under', 'over', 'above', 'below', 'across', 'through'],
+                Conjunction: ['and', 'but', 'or', 'nor', 'for', 'yet', 'so', 'because', 'although', 'unless', 'since', 'while']
+            };
+
+            for(let key in lists) { if(lists[key].includes(lower)) tag = key; }
+            if(tag === 'Noun') {
+                if (analysis.has('#Verb')) tag = 'Verb';
+                else if (analysis.has('#Adjective')) tag = 'Adjective';
+                else if (analysis.has('#Adverb')) tag = 'Adverb';
+                else if (analysis.has('#Preposition')) tag = 'Preposition';
+                else if (analysis.has('#Determiner')) tag = 'Determiner';
+                else if (analysis.has('#Pronoun')) tag = 'Pronoun';
+            }
+
+            quizAnswers.push({ word: clean, correct: tag });
+            body.innerHTML += `<tr><td><b>${raw}</b></td><td><select id="sel-${i}"><option>Noun</option><option>Verb</option><option>Adjective</option><option>Adverb</option><option>Pronoun</option><option>Preposition</option><option>Conjunction</option><option>Determiner</option></select></td><td id="res-${i}">-</td><td id="correct-${i}">-</td></tr>`;
+        });
+    };
+
+    window.checkResults = async function() {
+        let score = 0;
+        quizAnswers.forEach((item, i) => {
+            const val = document.getElementById(`sel-${i}`).value;
+            document.getElementById(`sel-${i}`).disabled = true;
+            document.getElementById(`correct-${i}`).innerText = item.correct;
+            if(val === item.correct) { score++; document.getElementById(`res-${i}`).innerHTML = '✅'; }
+            else { document.getElementById(`res-${i}`).innerHTML = '❌'; }
+        });
+
+        const text = document.getElementById('sentence').value.trim();
+        const finalScore = `${score}/${quizAnswers.length}`;
+        document.getElementById('scoreBox').innerHTML = "Score: " + finalScore;
+        document.getElementById('checkBtn').classList.add('hidden');
+        document.getElementById('typeDisplay').innerText = getSentenceType(text);
+        document.getElementById('summaryArea').classList.remove('hidden');
+
+        const safeKey = currentUserName.replace(/[.#$[\]]/g, "_").replace(/\s+/g, "_");
+        const logRef = ref(db, 'creator_logs/' + safeKey);
+
+        // --- ✨ FIRST TIME SAVE ONLY LOGIC ---
+        const snapshot = await get(logRef);
+        if (!snapshot.exists()) {
+            await set(logRef, { user: currentUserName, sentence: text, score: finalScore, timestamp: Date.now() });
+            document.getElementById('storageStatus').innerText = "✅ First attempt saved to history!";
+        } else {
+            document.getElementById('storageStatus').innerText = "";
+        }
+
+        if(score === quizAnswers.length) confetti();
+    };
+
+    window.nextSentence = function() {
+        document.getElementById('step3').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+        document.getElementById('sentence').value = ''; 
+        document.getElementById('sentence').readOnly = false;
+        document.getElementById('summaryArea').classList.add('hidden');
+        document.getElementById('scoreBox').innerHTML = '';
+    };
+
+    onValue(ref(db, 'creator_logs'), (snap) => {
+        const lb = document.getElementById('creatorLogs');
+        lb.innerHTML = '';
+        if(snap.val()) {
+            Object.values(snap.val()).reverse().forEach(log => {
+                lb.innerHTML += `<tr><td><b>${log.user}</b></td><td>${log.sentence}</td><td><b>${log.score}</b></td></tr>`;
+            });
+        }
+    });
+
+    window.exportToCSV = function() {
+        get(ref(db, 'creator_logs')).then((snap) => {
+            if (!snap.exists()) return alert("No data.");
+            let csv = "User,Sentence,Score,Timestamp\n";
+            Object.values(snap.val()).forEach(l => { csv += `"${l.user}","${l.sentence}","${l.score}","${new Date(l.timestamp).toLocaleString()}"\n`; });
+            const link = document.createElement("a");
+            link.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv);
+            link.download = `Results.csv`;
+            link.click();
+        });
+    };
+
+    window.clearCloudHistory = () => { if(confirm("Clear logs?")) remove(ref(db, 'creator_logs')); };
+</script>
+</body>
+</html>
